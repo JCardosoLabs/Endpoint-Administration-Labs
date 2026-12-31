@@ -1,14 +1,23 @@
-
 # ==========================================
 # Windows Endpoint Assessment
 # Project: Endpoint Administration
 # ==========================================
 
-$ReportFolder = "$env:USERPROFILE\EndpointAssessment"
+$BaseFolder = "$env:USERPROFILE\EndpointAssessment"
+
+$ErrorActionPreference = "Stop"
+
+$Timestamp = Get-Date -Format "yyyy-MM-dd_HHmmss"
+
+$ReportFolder = Join-Path $BaseFolder "Reports\$Timestamp"
 
 New-Item -Path $ReportFolder -ItemType Directory -Force | Out-Null
 
+Start-Transcript -Path "$ReportFolder\Assessment.log"
+
 Write-Host "Starting Endpoint Assessment..." -ForegroundColor Cyan
+
+try {
 
 # 1. Computer Information
 Get-CimInstance Win32_ComputerSystem |
@@ -52,5 +61,14 @@ Get-NetIPConfiguration |
 Select-Object InterfaceAlias, IPv4Address, IPv4DefaultGateway, DNSServer |
 Export-Csv "$ReportFolder\IPConfiguration.csv" -NoTypeInformation
 
-Write-Host "Endpoint Assessment Complete!" -ForegroundColor Green
-Write-Host "Reports saved to: $ReportFolder" -ForegroundColor Yellow
+    Write-Host "Endpoint Assessment Complete!" -ForegroundColor Green
+    Write-Host "Reports saved to: $ReportFolder" -ForegroundColor Yellow
+}
+catch {
+    Write-Host "Assessment failed!" -ForegroundColor Red
+    Write-Host $_.Exception.Message -ForegroundColor Red
+    throw
+}
+finally {
+    Stop-Transcript
+}
